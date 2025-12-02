@@ -1,0 +1,57 @@
+// patched build.gradle — temporary local patch to avoid referencing `android.flutter` property
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android' // keep kotlin plugin if plugin uses kotlin
+}
+
+// Try to read local.properties to find flutter.sdk (if needed)
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withReader('UTF-8') { reader -> localProperties.load(reader) }
+}
+
+def flutterSdk = localProperties.getProperty('flutter.sdk') ?: System.getenv("FLUTTER_ROOT")
+if (flutterSdk == null) {
+    println "Warning: FLUTTER_ROOT not found in local.properties or environment. Some flutter tasks may fail."
+} else {
+    println "Using FLUTTER_ROOT: ${flutterSdk}"
+}
+
+// Ensure compileSdk is defined (use rootProject.ext if available, otherwise fallback to 34)
+def projectCompileSdk = null
+try {
+    projectCompileSdk = rootProject.hasProperty("compileSdkVersion") ? rootProject.property("compileSdkVersion") : null
+} catch (ignored) { projectCompileSdk = null }
+
+def compileSdkVal = projectCompileSdk ?: 34  // adjust fallback if your app uses different SDK (e.g., 33)
+
+android {
+    // NOTE: namespace should ideally match plugin's AndroidManifest package.
+    // If you know the real package name, replace below with that value.
+    namespace 'com.example.app_links'
+
+    compileSdk = compileSdkVal
+
+    defaultConfig {
+        minSdk = 16  // keep plugin's original minSdk if different, adjust if needed
+        targetSdk = compileSdkVal
+        // consumerProguardFiles 'consumer-rules.pro' // uncomment if plugin uses it
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+// If the original plugin accessed android.flutter or flutter extension, avoid those references.
+// Keep publishing/pom config minimal to avoid additional issues.
+
+dependencies {
+    // keep minimal dependencies; if original had specifics, merge them here.
+}
